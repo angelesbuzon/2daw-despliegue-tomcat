@@ -66,7 +66,7 @@ Para seguir la recomendación docente y usar la versión 17, instalo `openjdk-17
 
 ![alt text](img/04_javajavac2.png)
 
-## 05. Creación de server.xml
+## 05 y 06. Creación y modificación de server.xml
 Como indica la ficha, pruebo el siguiente comando:
 ```bash
 sudo docker cp tomcat_t3:/usr/local/tomcat/conf/server.xml ./server.xml
@@ -90,5 +90,106 @@ En el archivo `src/main/server.xml` creado, descomento el bloque de certificados
     </SSLHostConfig>
 </Connector>
 ```
+## 07. Lógica e interfaz de calculadora
+Basándome en los archivos `.java` y `.jsp` proporcionados por el profesor, añado tres funciones sencillas más a la calculadora. De momento no hago cambios en el `.jsp`.
 
-[Falta comprobar acceso por HTTPS]
+```java
+// CalculadoraServlet.java
+double r;
+switch (op) {
+    case "suma": r = a + b; break;
+    case "resta": r = a - b; break;
+    case "multiplicacion": r = a * b; break;
+    case "division": r = a / b; break;
+    case "modulo": r = a % b; break;
+    default:
+        out.print("{\"ok\":false,\"message\":\"Operación no válida.\"}");
+        return;
+}
+```
+
+## 08. Creación de web.xml y generación del .war
+Copio el `web.xml` del profesor. Luego en la terminal me voy a `/proyecto`, donde está el `pom.xml`, y ejecuto `mvn clean package`. Me salen los siguientes errores:
+
+```bash
+[INFO] Scanning for projects...
+[ERROR] [ERROR] Some problems were encountered while processing the POMs:
+[FATAL] Non-parseable POM /home/usua5pc5/ASIGNATURAS/despliegue/2daw-despliegue-tomcat/proyecto/pom.xml: only whitespace content allowed before start tag and not \u200b (position: START_DOCUMENT seen ...- Empaquetar la aplicaci\uf3n como WAR para desplegar en Tomcat\u200b\n-->\u200b... @7:5)  @ line 7, column 5
+ @ 
+[ERROR] The build could not read 1 project -> [Help 1]
+[ERROR]   
+[ERROR]   The project  (/home/usua5pc5/ASIGNATURAS/despliegue/2daw-despliegue-tomcat/proyecto/pom.xml) has 1 error
+[ERROR]     Non-parseable POM /home/usua5pc5/ASIGNATURAS/despliegue/2daw-despliegue-tomcat/proyecto/pom.xml: only whitespace content allowed before start tag and not \u200b (position: START_DOCUMENT seen ...- Empaquetar la aplicaci\uf3n como WAR para desplegar en Tomcat\u200b\n-->\u200b... @7:5)  @ line 7, column 5 -> [Help 2]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/ProjectBuildingException
+[ERROR] [Help 2] http://cwiki.apache.org/confluence/display/MAVEN/ModelParseException
+```
+Gracias a Google Gemini, descubro que estos errores se deben a caracteres invisibles que se han insertado al copiar directamente del PDF.
+
+Cuando arreglo eso, ya sí intenta compilar. Entonces me sale al final del todo lo siguiente:
+```bash
+[INFO] Changes detected - recompiling the module!
+[INFO] Compiling 1 source file to /home/usua5pc5/ASIGNATURAS/despliegue/2daw-despliegue-tomcat/proyecto/target/classes
+[INFO] -------------------------------------------------------------
+[ERROR] COMPILATION ERROR : 
+[INFO] -------------------------------------------------------------
+[ERROR] Source option 5 is no longer supported. Use 7 or later.
+[ERROR] Target option 5 is no longer supported. Use 7 or later.
+[INFO] 2 errors 
+[INFO] -------------------------------------------------------------
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  13.790 s
+[INFO] Finished at: 2026-01-27T12:51:42+01:00
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.1:compile (default-compile) on project calculadora: Compilation failure: Compilation failure: 
+[ERROR] Source option 5 is no longer supported. Use 7 or later.
+[ERROR] Target option 5 is no longer supported. Use 7 or later.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+```
+También gracias a Gemini, acabo descubriendo que las etiquetas `<properties>` no estaban correctamente definidas en el `pom.xml`. Pongo lo siguiente:
+```xml
+<properties>
+    <maven.compiler.source>17</maven.compiler.source>
+    <maven.compiler.target>17</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+</properties>
+```
+
+Y entonces ya sí se compila en la terminal:
+```bash
+[INFO] Packaging webapp
+[INFO] Assembling webapp [calculadora] in [/home/usua5pc5/ASIGNATURAS/despliegue/2daw-despliegue-tomcat/proyecto/target/calculadora]
+[INFO] Processing war project
+[INFO] Copying webapp resources [/home/usua5pc5/ASIGNATURAS/despliegue/2daw-despliegue-tomcat/proyecto/src/main/webapp]
+[INFO] Building war: /home/usua5pc5/ASIGNATURAS/despliegue/2daw-despliegue-tomcat/proyecto/target/calculadora.war
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  10.268 s
+[INFO] Finished at: 2026-01-27T13:00:33+01:00
+[INFO] ------------------------------------------------------------------------
+```
+
+Y se ha creado la carpeta `target` con sus archivos:
+
+![alt text](img/8_carpetatarget.png)
+
+--
+
+[Falta comprobar acceso por HTTPS al final del paso 8, fijarme en proyecto del profe en Discord]
+
+
+## 09. Creación de roles
+Añado `tomcat-users.xml`.
